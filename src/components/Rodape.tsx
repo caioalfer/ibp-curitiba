@@ -1,10 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import brasao from "@/assets/brasao.png";
+import { linkSeguro } from "@/lib/link";
 import type { Configuracoes, Local } from "@/sanity/lib/queries";
 import { urlMapa } from "./LinkMapa";
 
 export function Rodape({ locais, config }: { locais: Local[]; config: Configuracoes }) {
+  const instagram = linkSeguro(config.instagram);
   return (
     <footer className="mt-auto border-t border-linha">
       <div className="mx-auto max-w-[75rem] px-5 pt-24 pb-32 md:px-8 md:pb-16">
@@ -25,9 +27,9 @@ export function Rodape({ locais, config }: { locais: Local[]; config: Configurac
           ))}
           <div>
             <ul className="space-y-1">
-              {config.instagram && (
+              {instagram && (
                 <li>
-                  <a href={config.instagram} target="_blank" rel="noopener noreferrer" className="link-sutil">
+                  <a href={instagram} target="_blank" rel="noopener noreferrer" className="link-sutil">
                     Instagram @ibpcuritiba
                   </a>
                 </li>

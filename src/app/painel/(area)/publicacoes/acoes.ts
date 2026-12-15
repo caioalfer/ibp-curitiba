@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { apagarFotosDoTexto, apagarFotosSemUso, fotosDoTexto } from "@/lib/painel/fotos";
 import { criarSlug, limparCorpo, limparRecorte, tipoDeImagem } from "@/lib/painel/publicacoes";
+import { MAX_FOTO } from "@/lib/painel/reduzirImagem";
 import { carimbo, lerPainel, lerPainelComRascunhos, sanityPainel } from "@/lib/painel/sanity";
 import { exigirAcesso } from "@/lib/painel/sessao";
 import { REF_IMAGEM, TIPOS_PUBLICACAO, tipoPublicacao, type TipoPublicacao } from "@/lib/painel/tiposPublicacao";
@@ -14,8 +15,6 @@ import { TEMAS_ARTIGO } from "@/sanity/lib/constantes";
 // Artigos e notícias. Rascunho fica em "drafts.<id>" (o site nunca mostra); publicar copia para "<id>"
 // e apaga o rascunho. Cada ação confere o acesso e valida tudo de novo, aqui no servidor.
 
-const MAX_IMAGEM = 6 * 1024 * 1024;
-
 export type ResultadoImagem = { ok: true; id: string; url: string } | { ok: false; erro: string };
 
 /** Envia uma foto (capa ou dentro do texto) para o Sanity. */
@@ -23,7 +22,7 @@ export async function enviarImagem(formData: FormData): Promise<ResultadoImagem>
   await exigirAcesso();
   const arquivo = formData.get("arquivo");
   if (!(arquivo instanceof File) || arquivo.size === 0) return { ok: false, erro: "Escolha uma foto." };
-  if (arquivo.size > MAX_IMAGEM) return { ok: false, erro: "A foto é muito grande (máximo 6 MB)." };
+  if (arquivo.size > MAX_FOTO) return { ok: false, erro: "A foto é muito grande (máximo 4 MB)." };
 
   const bytes = new Uint8Array(await arquivo.arrayBuffer());
   const tipo = tipoDeImagem(bytes);

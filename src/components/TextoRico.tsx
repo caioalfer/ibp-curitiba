@@ -1,13 +1,12 @@
 import { PortableText, type PortableTextBlock, type PortableTextComponents } from "@portabletext/react";
 import { Imagem } from "./Imagem";
+import { abrirFora, linkSeguro } from "@/lib/link";
 import { alturaDaFoto } from "@/lib/proporcaoFoto";
 import { idYoutube, playerYoutube } from "@/lib/youtube";
 import { urlImagem } from "@/sanity/lib/image";
 
 // Mostra o texto escrito no painel. Os tipos aceitos estão em src/sanity/schemaTypes/textoRico.ts.
 // Também é usado na pré-visualização do painel, por isso nada aqui pode depender do servidor.
-
-const externo = (href: string) => (/^https?:\/\//.test(href) ? { target: "_blank", rel: "noopener noreferrer" } : {});
 
 const componentes: PortableTextComponents = {
   types: {
@@ -24,11 +23,11 @@ const componentes: PortableTextComponents = {
           className="aspect-[3/2] h-auto w-full object-cover"
         />
       );
-      const link: string | undefined = value.link;
+      const link = linkSeguro(value.link);
       return (
         <figure>
           {link ? (
-            <a href={link} {...externo(link)} className="block">
+            <a href={link} {...abrirFora(link)} className="block">
               {foto}
             </a>
           ) : (
@@ -55,21 +54,25 @@ const componentes: PortableTextComponents = {
         </figure>
       );
     },
-    botao: ({ value }) =>
-      value?.texto && value?.link ? (
+    botao: ({ value }) => {
+      const link = linkSeguro(value?.link);
+      if (!value?.texto || !link) return null;
+      return (
         <p className="botao">
-          <a href={value.link} {...externo(value.link)} className="pill pill-primaria">
+          <a href={link} {...abrirFora(link)} className="pill pill-primaria">
             {value.texto}
           </a>
         </p>
-      ) : null,
+      );
+    },
     separador: () => <hr />,
   },
   marks: {
     link: ({ value, children }) => {
-      const href: string = value?.href ?? "#";
+      const link = linkSeguro(value?.href);
+      if (!link) return <>{children}</>; // link recusado: fica só o texto
       return (
-        <a href={href} {...externo(href)}>
+        <a href={link} {...abrirFora(link)}>
           {children}
         </a>
       );

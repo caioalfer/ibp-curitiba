@@ -39,6 +39,9 @@ export default async function Capela() {
             Como doar
           </h2>
           <ComoDoar dados={DOACAO_CAPELA} />
+          <p className="mt-8 border-t border-linha pt-6 text-sm text-suave">
+            Esta é a única chave Pix oficial do projeto. Se receber outra em nosso nome, não faça o Pix e fale com o padre.
+          </p>
         </aside>
       </div>
 

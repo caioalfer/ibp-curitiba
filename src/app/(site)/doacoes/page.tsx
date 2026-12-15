@@ -15,6 +15,11 @@ export default function Doacoes() {
     <Envoltorio className="pt-16 pb-28 md:pt-24">
       <TituloPagina sub="Escolha o destino da sua doação. Cada um tem o seu próprio Pix.">Doações</TituloPagina>
 
+      <p className="mb-8 max-w-[40rem] text-suave">
+        Estas são as únicas chaves Pix oficiais do Instituto Bom Pastor em Curitiba. Se receber outra chave em nosso nome, não faça o Pix e fale
+        com o padre.
+      </p>
+
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <section aria-labelledby="titulo-doacao-capela" className="rounded-[10px] bg-placa p-7 md:p-9">
           <h2 id="titulo-doacao-capela" className="text-[1.75rem] leading-tight font-light tracking-[-0.025em]">

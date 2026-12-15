@@ -43,6 +43,7 @@ npx tsc --noEmit # checagem de tipos
 | `/painel` | **Painel de administração** (login com Google): Programação da semana, Avisos, Artigos e Notícias |
 | `/studio` | Sanity Studio, só para o desenvolvedor (conteúdo que muda raramente) |
 | `/api/revalidar` | Webhook do Sanity para atualizar o site na hora |
+| `/robots.txt` e `/sitemap.xml` | Para os buscadores; o conteúdo de exemplo fica de fora |
 
 Em todas as páginas há o botão **"Falar com o padre"**: abre um seletor (Confissão, Direção espiritual) e leva ao WhatsApp com a mensagem pronta. No celular ele fica flutuando no rodapé da tela.
 
@@ -70,12 +71,12 @@ O site segue o tema do sistema (claro ou escuro) automaticamente. No cabeçalho 
 
 ## Painel (`/painel`)
 
-Painel próprio, com o visual do site. Detalhes de segurança em [docs/painel-e-seguranca.md](docs/painel-e-seguranca.md).
+Painel próprio, com o visual do site. Detalhes de segurança em [docs/painel-e-seguranca.md](docs/painel-e-seguranca.md). Guia para quem publica: [docs/guia-do-painel.md](docs/guia-do-painel.md).
 
 - **Login:** só Google, só os e-mails da variável `PAINEL_ACESSOS` (formato `email:admin,email:editor`). Para liberar ou tirar alguém, edite essa variável (no `.env.local` e na Vercel).
 - **Programação** (`/painel/semana`): esta semana e a próxima. "Ajustar esta semana" copia os horários padrão; depois dá para escolher o local de cada horário (ou de todos de uma vez), cancelar, acrescentar, remover e destacar a festa do dia.
 - **Avisos** (`/painel/avisos`): publicar, editar, republicar e excluir.
-- **Artigos** (`/painel/artigos`) e **Notícias** (`/painel/noticias`), com o mesmo código ([src/components/painel/PaginasPublicacao.tsx](src/components/painel/PaginasPublicacao.tsx)): editor no estilo do Substack com a aparência do site ([EditorTexto.tsx](src/components/painel/EditorTexto.tsx), Portable Text): estilos, negrito, itálico, riscado, link, listas, foto (com legenda, descrição e link), vídeo do YouTube, botão e linha separadora. Fotos sempre em **3:2** (`src/lib/proporcaoFoto.ts`): ao enviar, a janela [RecortarFoto.tsx](src/components/painel/RecortarFoto.tsx) enquadra a foto, que é guardada inteira com o recorte (`crop`/`hotspot` do Sanity) e pode ser reenquadrada depois. Foto de capa, autor em texto livre e **Pré-visualizar**, que usa o mesmo componente da página do site. Rascunho (`drafts.<id>`, nunca aparece no site), Publicar, Descartar alterações, Tirar do site e Excluir. Ao acrescentar um tipo de bloco, mudar em três lugares: o editor, [TextoRico.tsx](src/components/TextoRico.tsx) e `limparCorpo` em [publicacoes.ts](src/lib/painel/publicacoes.ts). Fotos até 6 MB (`serverActions.bodySizeLimit` em `next.config.ts`). Fotos que nada mais usa são apagadas do Sanity ([src/lib/painel/fotos.ts](src/lib/painel/fotos.ts)): as de um texto excluído na hora; as demais depois de 7 dias, numa faxina que roda ao publicar.
+- **Artigos** (`/painel/artigos`) e **Notícias** (`/painel/noticias`), com o mesmo código ([src/components/painel/PaginasPublicacao.tsx](src/components/painel/PaginasPublicacao.tsx)): editor no estilo do Substack com a aparência do site ([EditorTexto.tsx](src/components/painel/EditorTexto.tsx), Portable Text): estilos, negrito, itálico, riscado, link, listas, foto (com legenda, descrição e link), vídeo do YouTube, botão e linha separadora. Fotos sempre em **3:2** (`src/lib/proporcaoFoto.ts`): ao enviar, a janela [RecortarFoto.tsx](src/components/painel/RecortarFoto.tsx) enquadra a foto, que é guardada inteira com o recorte (`crop`/`hotspot` do Sanity) e pode ser reenquadrada depois. Foto de capa, autor em texto livre e **Pré-visualizar**, que usa o mesmo componente da página do site. Rascunho (`drafts.<id>`, nunca aparece no site), Publicar, Descartar alterações, Tirar do site e Excluir. Ao acrescentar um tipo de bloco, mudar em três lugares: o editor, [TextoRico.tsx](src/components/TextoRico.tsx) e `limparCorpo` em [publicacoes.ts](src/lib/painel/publicacoes.ts). Fotos até 4 MB (`MAX_FOTO` em [reduzirImagem.ts](src/lib/painel/reduzirImagem.ts); a Vercel recusa envios acima de 4,5 MB). Fotos que nada mais usa são apagadas do Sanity ([src/lib/painel/fotos.ts](src/lib/painel/fotos.ts)): as de um texto excluído na hora; as demais depois de 7 dias, numa faxina que roda ao publicar.
 - Cada gravação guarda quem alterou e quando, e atualiza o site na hora.
 - Variáveis necessárias (ver `.env.example`): `SANITY_WRITE_TOKEN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `PAINEL_ACESSOS`.
 
@@ -89,6 +90,10 @@ Sem configuração extra, o site busca o conteúdo novo a cada 5 minutos. Para a
    - Trigger on: create, update, delete
    - Projection: `{_type}`
    - Secret: o mesmo valor de `SANITY_REVALIDATE_SECRET`
+
+## Cabeçalhos de segurança
+
+Ficam em [next.config.ts](next.config.ts). A CSP só deixa carregar o que o site usa hoje: ao acrescentar um serviço externo (vídeo, fonte, mapa embutido, estatísticas), é preciso liberar o endereço dele ali, senão o navegador bloqueia.
 
 ## Publicação (Vercel)
 
@@ -112,8 +117,9 @@ O endereço do site está cadastrado em vários serviços. Ao passar para um dom
 2. **Google Cloud** ([console.cloud.google.com/auth/clients](https://console.cloud.google.com/auth/clients), cliente `Painel do site`): adicionar o URI de redirecionamento `https://NOVO-DOMINIO/api/auth/callback/google`. Sem isso o login do `/painel` falha com `redirect_uri_mismatch`. Pode levar de minutos a algumas horas para valer.
 3. **Vercel → Environment Variables:** trocar `NEXTAUTH_URL` para `https://NOVO-DOMINIO` e publicar de novo.
 4. **Sanity** ([sanity.io/manage](https://www.sanity.io/manage), projeto `xuak6t0d`): adicionar `https://NOVO-DOMINIO` em **API → CORS origins** (com credentials) e trocar a URL do webhook para `https://NOVO-DOMINIO/api/revalidar`.
-5. Testar: login no `/painel`, uma publicação aparecendo no site e o `/studio`.
-6. Só então remover o endereço antigo do Google e do CORS do Sanity.
+5. **Código:** trocar `ENDERECO_SITE` em [src/lib/endereco.ts](src/lib/endereco.ts) (usado no `sitemap.xml` e no `robots.txt`) e o endereço no [guia do painel](docs/guia-do-painel.md).
+6. Testar: login no `/painel`, uma publicação aparecendo no site e o `/studio`.
+7. Só então remover o endereço antigo do Google e do CORS do Sanity.
 
 ## Como o conteúdo funciona
 

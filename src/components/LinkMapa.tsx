@@ -1,7 +1,8 @@
+import { linkSeguro } from "@/lib/link";
 import type { Local } from "@/sanity/lib/queries";
 
 export function urlMapa(local: Local) {
-  return local.mapaUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(local.endereco)}`;
+  return linkSeguro(local.mapaUrl) || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(local.endereco)}`;
 }
 
 export function LinkMapa({ local, className }: { local: Local; className?: string }) {

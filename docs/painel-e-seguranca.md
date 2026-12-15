@@ -128,7 +128,7 @@ Regras: uma conta por pessoa, nunca compartilhada, e acesso removido no mesmo di
 - [x] Registro de quem editou em cada conteúdo (`atualizadoPor` e `atualizadoEm` na programação, nos avisos, artigos e notícias)
 - [x] Texto de artigos e notícias refeito no servidor só com o que o site mostra; links só `http`, `https` ou internos; fotos só do nosso Sanity; vídeos só do YouTube, mostrados pelo endereço sem cookies (`youtube-nocookie.com`)
 - [x] Faxina de fotos sem uso (`src/lib/painel/fotos.ts`): só apaga foto sem nenhuma referência (contando rascunhos e o conteúdo do Studio), com 7 dias de carência para as que não vieram de um texto excluído; o Sanity recusa apagar foto em uso
-- [x] Fotos: até 6 MB, só JPG, PNG ou WebP, conferidos pelos bytes do arquivo e não pelo nome. O recorte vindo do navegador é conferido no servidor (frações entre 0 e 0,95), e o ponto de interesse é calculado lá, não aceito pronto
+- [x] Fotos: até 4 MB, só JPG, PNG ou WebP, conferidos pelos bytes do arquivo e não pelo nome. O recorte vindo do navegador é conferido no servidor (frações entre 0 e 0,95), e o ponto de interesse é calculado lá, não aceito pronto
 - Observação: o modo "Teste" do Google **não** serve de segunda trava. Para login com Google só com nome, e-mail e foto, o Google deixa qualquer conta entrar mesmo em modo Teste. Quem barra é a nossa lista `PAINEL_ACESSOS`.
 
 ### Sanity
@@ -143,13 +143,14 @@ Regras: uma conta por pessoa, nunca compartilhada, e acesso removido no mesmo di
 - [x] Webhook `/api/revalidar` só aceita chamada com assinatura válida
 - [x] `/studio` marcado como `noindex`
 - [x] HTTPS forçado (`Strict-Transport-Security`, enviado pela Vercel)
-- [ ] Cabeçalhos que faltam: `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, com regras separadas para o site e o `/studio`
-- [ ] Restringir `images.remotePatterns` ao caminho do nosso projeto no `cdn.sanity.io`
-- [ ] Aceitar nos links vindos do painel só `http`, `https` e links internos. O painel próprio já valida (avisos, artigos e notícias); falta o site recusar ao exibir, porque a validação do Studio não cobre escrita direta pela API.
-- [ ] `robots.ts` e `sitemap.ts` (hoje `/robots.txt` dá 404)
-- [ ] Frase nas páginas de doação: "estas são as únicas chaves oficiais"
+- [x] Cabeçalhos `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` e `Permissions-Policy`, com regras separadas para o site, o `/painel` e o `/studio` (2026-12-15, `next.config.ts`)
+- [ ] Ativar a CSP completa do `/studio`: hoje ela só avisa no console do navegador. Abrir o Studio com a conta do desenvolvedor, usar normalmente e, se não houver avisos "Content-Security-Policy-Report-Only", passar a regra para valer
+- [x] Restringir `images.remotePatterns` ao caminho do nosso projeto no `cdn.sanity.io`
+- [x] Aceitar nos links vindos do painel só `http`, `https` e links internos. A mesma conferência (`src/lib/link.ts`) roda ao gravar e ao exibir, porque a validação do Studio não cobre escrita direta pela API. Também recusa endereços que parecem internos mas saem do site (`//outro.com`, `/\outro.com`).
+- [x] `robots.ts` e `sitemap.ts`. O conteúdo de exemplo fica fora do sitemap, e o painel e o Studio ficam fora dos buscadores pelo `noindex`
+- [x] Frase nas páginas de doação: "estas são as únicas chaves Pix oficiais"
 
-**Sobre a CSP:** será sem nonce, porque o guia do Next diz que nonce exige renderização dinâmica, e o site perderia as páginas estáticas. O script de tema exige `'unsafe-inline'` em `script-src`. Compensamos restringindo o resto (`object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`, imagens só de `'self'` e `cdn.sanity.io`). Vídeos dentro dos artigos exigem `frame-src https://www.youtube-nocookie.com` no site; no painel, a miniatura do vídeo exige `img-src https://i.ytimg.com`. Começar em modo só-relatório e depois ativar.
+**Sobre a CSP:** será sem nonce, porque o guia do Next diz que nonce exige renderização dinâmica, e o site perderia as páginas estáticas. O script de tema exige `'unsafe-inline'` em `script-src`. Compensamos restringindo o resto (`object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`, imagens só de `'self'` e `cdn.sanity.io`). Vídeos dentro dos artigos exigem `frame-src https://www.youtube-nocookie.com` no site; no painel, a miniatura do vídeo exige `img-src https://i.ytimg.com`. No site e no painel, a CSP está ativa, porque todas as páginas foram testadas no navegador sem bloqueios (2026-12-15). No `/studio`, a regra completa está em modo só-relatório; já valem ali as proteções básicas (`object-src`, `base-uri`, `form-action`, `frame-ancestors`).
 
 ### Repositório e hospedagem
 - [x] `.env.local` fora do Git
@@ -162,7 +163,7 @@ Regras: uma conta por pessoa, nunca compartilhada, e acesso removido no mesmo di
 - [ ] Proteger os endereços de prévia na Vercel
 
 ### Backup e monitoramento
-- [ ] **Backup semanal próprio** com `sanity datasets export`, por GitHub Action. O backup gerenciado do Sanity é pago e só existe em planos Enterprise.
+- [ ] **Backup semanal próprio** com `sanity datasets export`, por GitHub Action. O modelo está pronto em [backup-semanal.yml](backup-semanal.yml), com o passo a passo; falta criar o repositório privado e o token. O backup gerenciado do Sanity é pago e só existe em planos Enterprise.
 - [ ] Guardar os backups em **repositório privado separado**, nunca neste, que é público
 - [ ] **Testar a restauração** uma vez antes de confiar no backup
 - [ ] **Alerta por e-mail** a cada publicação ou exclusão no painel (webhook do Sanity + serviço de envio de e-mail, a escolher)
@@ -198,7 +199,7 @@ Cada fase só termina quando o critério dela estiver cumprido.
 ### Fase 3: preparar para o administrador
 9. Textos de ajuda nos campos e teste de uso no celular.
 10. Liberar os e-mails de quem vai publicar.
-11. Guia de uma página: como publicar um aviso e como ajustar a semana.
+11. ~~Guia: como publicar um aviso e como ajustar a semana.~~ Escrito em 2026-12-15: [guia-do-painel.md](guia-do-painel.md). Revisar com quem vai publicar.
 12. Sessão de teste com quem vai publicar.
 
 **Pronto quando:** essa pessoa conseguir, sem ajuda, criar um aviso, cancelar um horário e escolher o local.
@@ -230,14 +231,14 @@ Cada fase só termina quando o critério dela estiver cumprido.
   - **Caminhos sem rebaixar:**
     1. Atualizar o `sanity` para 6.23.0, como faria o `npm audit fix` sem `--force`. Corrige o `undici`, mas muda cerca de 180 pacotes e inclui o `@portabletext/sanity-bridge` 4 → 5, então exige testar o editor do painel.
     2. `overrides` no `package.json` forçando `js-yaml` 3.15.2 e `smol-toml` 1.9.1, nas mesmas linhas de versão. Zera os dois alertas, mas depois é preciso lembrar de tirar.
-  - **Nova conferência em 2026-12-15:** 7 alertas altos e 1 crítico. Os novos são `cross-spawn` (crítico, só no Windows, usado pelo ESLint), `tar` e `ws` (no CLI do Sanity) e `dompurify` (no Studio). Nenhum aparece nos rastreamentos de arquivos do servidor. O `npm audit fix` sem `--force` deve corrigir quase todos e deixar só `js-yaml` e `smol-toml`. Fazer num passo separado, testando o editor do painel.
-- **Backup:** confirmar a permissão de token exigida pelo export e se ele inclui rascunhos. A documentação consultada não diz.
+  - **Nova conferência em 2026-12-15:** 7 alertas altos e 1 crítico. Os novos são `cross-spawn` (crítico, só no Windows, usado pelo ESLint), `tar` e `ws` (no CLI do Sanity) e `dompurify` (no Studio). Nenhum aparece nos rastreamentos de arquivos do servidor. O `npm audit fix` (sem `--force`) foi rodado no mesmo dia: de 35 alertas para 18, sem nenhum crítico. Os 2 altos que restam são `js-yaml` e `smol-toml`, já avaliados acima. O `sanity` foi de 6.19.0 para 6.28.2; o editor do painel não mudou de versão e foi testado no navegador (formatação, links, listas, vídeo, botão, separador, desfazer e janela da foto).
+- **Backup:** o export inclui rascunhos por padrão (a opção `--no-drafts` os tira). Testado em 2026-12-15 com o login do desenvolvedor: 24 documentos e as fotos, 724 KB. Falta confirmar se um token só de leitura (Viewer) basta.
 - **Plano da Vercel (avaliado em 2026-11-17, nas páginas oficiais):**
   - **Cotas do Hobby, o plano grátis:** 100 GB de transferência, 1 milhão de requisições, 1 milhão de execuções de função, 4 horas de CPU, 5 mil transformações de imagem por mês, funções de até 5 minutos e 1 desenvolvedor. A estrutura do site cabe com folga: as páginas são estáticas com ISR, as fotos do painel saem do CDN do Sanity, só 10 imagens passam pelo otimizador da Vercel, e não há tarefas agendadas na Vercel.
   - **Ao estourar uma cota:** não há cobrança. A função para de funcionar até completar 30 dias, ou seja, o site pode sair do ar.
   - **Plano previsto:** passar para o Pro (US$ 20/mês) antes do lançamento oficial.
   - **Prévias:** o Hobby inclui a proteção por login da Vercel (Vercel Authentication). Proteção por senha só no Pro, por US$ 20 a mais por projeto.
-  - **Limite de envio:** a Vercel recusa corpo de requisição acima de 4,5 MB em qualquer plano. O painel aceita foto de até 6 MB e as Server Actions aceitam até 8 MB. As fotos chegam reduzidas pelo navegador (2400 px, JPEG), em geral bem abaixo de 4,5 MB, mas o limite do servidor deve baixar para 4 MB, para a mensagem de erro ser a nossa e não um erro 413 da Vercel.
+  - **Limite de envio:** a Vercel recusa corpo de requisição acima de 4,5 MB em qualquer plano. Por isso o painel aceita fotos de até 4 MB desde 2026-12-15 (antes, 6 MB): a mensagem de erro é a nossa, e não um erro 413 da Vercel. As fotos chegam reduzidas pelo navegador (2400 px, JPEG), em geral bem abaixo disso.
 
 ## 9. Em caso de incidente
 

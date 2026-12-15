@@ -1,0 +1,53 @@
+# Backup semanal do Sanity. MODELO: não roda a partir deste repositório.
+#
+# Este repositório é público, e o backup inclui rascunhos: guardar sempre num repositório privado.
+# Para ligar:
+#   1. Criar um repositório PRIVADO no GitHub (por exemplo, ibp-backup).
+#   2. Em sanity.io/manage → API → Tokens, criar um token só para o backup, com permissão de leitura (Viewer).
+#      Se a exportação for recusada por falta de permissão, rever o papel do token aqui.
+#   3. No repositório privado: Settings → Secrets and variables → Actions → New repository secret,
+#      com o nome SANITY_AUTH_TOKEN e o token como valor.
+#   4. Copiar este arquivo para .github/workflows/backup-semanal.yml no repositório privado.
+#   5. Na aba Actions, abrir "Backup semanal do Sanity", clicar em Run workflow e conferir se o arquivo aparece.
+#
+# Os arquivos ficam na aba Actions, dentro de cada execução, por 90 dias. Se uma execução falhar, o GitHub avisa por e-mail.
+#
+# Para testar a restauração, sem tocar no conteúdo do site:
+#   npx sanity datasets create teste-restauracao
+#   npx sanity datasets import sanity-AAAA-MM-DD.tar.gz teste-restauracao
+#   (conferir os documentos no sanity.io/manage e depois apagar o dataset de teste)
+
+name: Backup semanal do Sanity
+
+on:
+  schedule:
+    - cron: "17 6 * * 1" # segunda-feira, 3h17 em Curitiba
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Exportar conteúdo, rascunhos e fotos
+        env:
+          SANITY_AUTH_TOKEN: ${{ secrets.SANITY_AUTH_TOKEN }}
+        run: |
+          arquivo="sanity-$(date +%F).tar.gz"
+          npx --yes @sanity/cli@8.42.0 datasets export production "$arquivo" --project xuak6t0d
+          documentos=$(tar -xzOf "$arquivo" --wildcards '*/data.ndjson' | wc -l)
+          echo "Documentos no backup: $documentos"
+          test "$documentos" -gt 0
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: backup-sanity
+          path: sanity-*.tar.gz
+          retention-days: 90
+          if-no-files-found: error

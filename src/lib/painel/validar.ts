@@ -1,4 +1,5 @@
 import "server-only";
+import { linkSeguro } from "@/lib/link";
 import { CORES_LITURGICAS, HORA_REGEX, TIPOS_ATIVIDADE, type CorLiturgica, type TipoAtividade } from "@/sanity/lib/constantes";
 
 // Tudo o que chega do navegador é tratado como não confiável: as ações podem ser chamadas diretamente.
@@ -39,11 +40,6 @@ export function chaveItem(valor: string) {
 /** Link de aviso: interno ("/capela") ou http(s). Bloqueia javascript:, data: e afins. */
 export function link(valor: string): { ok: true; valor: string | undefined } | { ok: false } {
   if (!valor) return { ok: true, valor: undefined };
-  if (valor.startsWith("/") && !valor.startsWith("//")) return { ok: true, valor };
-  try {
-    const url = new URL(valor);
-    return url.protocol === "https:" || url.protocol === "http:" ? { ok: true, valor: url.toString() } : { ok: false };
-  } catch {
-    return { ok: false };
-  }
+  const seguro = linkSeguro(valor);
+  return seguro ? { ok: true, valor: seguro } : { ok: false };
 }

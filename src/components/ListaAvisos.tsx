@@ -1,11 +1,13 @@
 import { diaMes } from "@/lib/datas";
+import { abrirFora, linkSeguro } from "@/lib/link";
 import type { Aviso } from "@/sanity/lib/queries";
 import { SeloExemplo } from "./SeloExemplo";
 
 export function ListaAvisos({ avisos }: { avisos: Aviso[] }) {
+  const itens = avisos.map((a) => ({ ...a, link: linkSeguro(a.link) }));
   return (
     <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-      {avisos.map((a) => (
+      {itens.map((a) => (
         <li key={a._id} className="flex flex-col rounded-[10px] bg-placa p-7">
           {a.exemplo && (
             <div className="mb-4">
@@ -16,11 +18,7 @@ export function ListaAvisos({ avisos }: { avisos: Aviso[] }) {
           <div className="mt-auto flex flex-wrap items-center justify-between gap-4 pt-6">
             <p className="rotulo text-suave">Até {diaMes(a.validoAte)}</p>
             {a.link && (
-              <a
-                href={a.link}
-                className="link-sutil text-[0.9375rem]"
-                {...(/^https?:\/\//.test(a.link) ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-              >
+              <a href={a.link} className="link-sutil text-[0.9375rem]" {...abrirFora(a.link)}>
                 Saiba mais
               </a>
             )}
