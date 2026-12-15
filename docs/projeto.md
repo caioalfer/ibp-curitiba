@@ -6,7 +6,16 @@ Documento vivo do projeto: escopo, decisões e pendências. Atualizar a cada dec
 
 **Plano de administração e segurança:** [painel-e-seguranca.md](painel-e-seguranca.md) (2026-11-02, com decisões em aberto).
 
-### Onde paramos (2026-11-06)
+**Próximas funcionalidades** (intenções de Missa, calendário litúrgico, sermões em áudio): [proximas-funcionalidades.md](proximas-funcionalidades.md) (2026-11-19).
+
+### Onde paramos (2026-12-15)
+
+- **Fase 2 começou:** Next.js atualizado para 16.4.6, que corrige uma falha conhecida (decisão 29). Enviado ao GitHub em 2026-12-15.
+- **Avaliados em 2026-11-16 e 2026-11-17** (detalhes na seção 8 do [painel-e-seguranca.md](painel-e-seguranca.md)):
+  - Os alertas altos do `npm audit` ficam só no CLI do Sanity: não é preciso rebaixar o `sanity`. A atualização para 6.23 não tem urgência; fazer antes de ligar o painel no site publicado, testando o editor.
+  - O plano grátis da Vercel aguenta o site por enquanto; passar para o Pro antes do lançamento oficial.
+  - **2026-12-15:** surgiram alertas novos em ferramentas (CLI do Sanity, ESLint) e no Studio. Falta rodar o `npm audit fix` e testar o editor do painel.
+- **Depois do lançamento:** intenções de Missa, calendário litúrgico e sermões em áudio, planejados em [proximas-funcionalidades.md](proximas-funcionalidades.md) (decisão 30).
 
 - **Painel completo no computador (decisões 20 a 28):** login com Google, Programação, Avisos, **Artigos e Notícias**. Tudo ligado ao Sanity e testado de ponta a ponta (rascunho, publicar, editar, descartar alterações, foto de capa e fotos no texto, listas, vídeo, botão, pré-visualização, tirar do site, excluir).
   - **Editor no estilo do Substack:** autor em texto livre, pré-visualização, fotos com link, vídeo do YouTube, botão e separador.
@@ -110,6 +119,8 @@ Levantado em 2026-10-17 a partir do site do distrito: [ibpamericalatina.org](htt
 | 26 | 2026-11-06 | **Todas as fotos de artigos e notícias na mesma proporção: 3:2** (3 de largura por 2 de altura), na capa, nos cartões, na lista de artigos e nas fotos dentro do texto. Antes eram 4:3 nos cartões, 4:5 no celular e 16:10 na página. Ao enviar uma foto abre a janela **Enquadrar a foto**: arrastar para posicionar e o controle Aproximar para ampliar, com linhas dos terços. A foto original é guardada inteira e só o recorte vai junto, então dá para **reenquadrar depois** (botão Enquadrar) sem enviar de novo. Cancelar não envia nada. O site recorta pelo CDN do Sanity; fotos antigas sem recorte aparecem centralizadas. A proporção está num lugar só (`src/lib/proporcaoFoto.ts` e as classes `aspect-[3/2]`). | Pedido do cliente: fotos sempre com as mesmas proporções e poder ajustar ao enviar. |
 | 27 | 2026-11-06 | **Ajustes de uso.** (1) Tema escuro: a lista que abre nos seletores ganhou fundo e texto próprios (no Windows ficava ilegível), os menus e janelas ganharam uma superfície um pouco mais clara que o fundo e os campos do painel ganharam borda mais visível (cores *superfície* e *borda de campo* no DESIGN.md). (2) O campo "descrição para quem não enxerga" virou "Descreva a foto (opcional)", com explicação ao clicar: é o texto lido em voz alta para pessoas cegas e mostrado se a foto não carregar. (3) Envio de fotos: as falhas vistas eram quedas de conexão do computador com o Sanity (o endereço não era encontrado na rede). Agora o servidor tenta até 3 vezes, a mensagem diz quando o problema é a internet, a prévia que não carrega mostra "Tentar de novo" e um arquivo que não é foto (ex.: HEIC do iPhone) recebe um aviso claro. | Retorno do cliente nos testes. |
 | 28 | 2026-11-06 | **Faxina de fotos.** Apagar um artigo ou notícia apagava o texto, mas as fotos ficavam guardadas no Sanity, ocupando espaço. Agora: ao **Excluir**, as fotos daquele texto saem junto; ao **Descartar alterações**, saem as que só estavam no rascunho; e a cada publicação roda uma faxina das fotos que nada mais usa (trocadas, tiradas do texto ou enviadas e nunca salvas) com mais de 7 dias, até 50 por vez, sem atrasar o painel. Duas travas: só sai foto sem nenhuma referência, contando rascunhos e o conteúdo do Studio (padres, Sobre, capela), e o próprio Sanity recusa apagar foto em uso (testado). Limites do plano gratuito do Sanity (sanity.io/pricing, consultado em 2026-11-06): 100 GB de fotos, 100 GB de tráfego por mês e 10 mil documentos. Com as fotos reduzidas a até 2400 px (algumas centenas de KB cada), a folga é de muitos anos. | Pergunta do cliente: apagar no painel apaga no Sanity? |
+| 29 | 2026-11-16 | **Next.js atualizado de 16.4.2 para 16.4.6** (e `eslint-config-next` junto), com a versão exata fixada, como antes. A 16.4.2 tinha uma falha moderada ([GHSA-mfr8-8qww-v76h](https://github.com/advisories/GHSA-mfr8-8qww-v76h)): vazamento de informação quando uma função com `'use cache'` é chamada por `unstable_cache()`. O site não usa nenhum dos dois, então não era afetado na prática. Conferido depois da troca: tipos, lint, `npm run build` e todas as páginas, com o painel redirecionando para o login. | Primeiro passo da Fase 2 (proteger). O próprio `next dev` passou a parar o servidor para avisar da falha. |
+| 30 | 2026-11-19 | **Funcionalidades para depois do lançamento** planejadas em [proximas-funcionalidades.md](proximas-funcionalidades.md), nesta ordem: (1) **intenções de Missa**, começando pela página com WhatsApp e, depois, formulário e fila no painel, seguindo o Código de Direito Canônico (cân. 945 a 958), o decreto do Dicastério para o Clero de 2025 e a LGPD; (2) **calendário litúrgico**, com as festas tiradas uma vez por ano da API do Missale Meum, traduzidas e revisadas pelo padre; (3) **sermões em áudio**, numa plataforma de podcast gratuita com o player no site. | A intenção de Missa é a de maior interesse. As três dependem de respostas do padre. |
 | 12 | 2026-10-17 | Home com **uma seção por tópico**, nesta ordem: **Avisos** (primeira, logo após o topo), Esta semana, Palavra do padre (artigos), Notícias e O Instituto (primeira vez na Missa + superiores). Cada seção tem título, descrição e link para a página completa. Conteúdo de **exemplo** (avisos, artigos e notícias) em `src/lib/exemplos.ts`, marcado como "Exemplo" na tela e substituído automaticamente quando o painel estiver ligado. | Pedido do cliente: ilustrar o site e dar a cada tópico seu espaço na home. |
 | 13 | 2026-10-17 | Página Sobre com **seções dedicadas**: A história → **O Superior Geral** (Pe. Luis Gabriel Barrero) → **O Prior de Curitiba** (Pe. Thiago Bonifácio). No painel, "Sobre" tem os campos *Superior Geral* e *Prior de Curitiba* (antes era uma lista de superiores). A seção "Em Curitiba" foi removida por ser redundante com a do Prior. | Pedido do cliente: destacar cada um em sua própria seção. |
 | 14 | 2026-10-17 | O Pe. Thiago Bonifácio passa a ser apresentado como **Pároco de Curitiba** (antes "Prior"): seção "O Pároco de Curitiba" no Sobre, cargo "Pároco do Instituto Bom Pastor em Curitiba" e campo *Pároco de Curitiba* no painel. | Pedido do cliente. |
@@ -173,7 +184,7 @@ Legenda: **Confirmado** = decidido · **Sugerido** = proposto, aguardando valida
 ### Home
 - **Confirmado** — Topo com a foto da Missa e a **próxima Missa** em destaque (dia, hora, tipo, local e botão "Ver a semana").
 - **Confirmado** — Uma seção por tópico (decisão 12): **Avisos** (primeira), **Esta semana** (programação dos próximos 7 dias, editada pelo administrador), **Palavra do padre** (artigos), **Notícias** e **O Instituto** (primeira vez na Missa + Superior Geral e Pároco).
-- **Sugerido** — "Hoje no calendário litúrgico": festa do dia, classe e cor litúrgica (calendário tradicional).
+- **Planejado** — "Hoje no calendário litúrgico": festa do dia, classe e cor litúrgica, no calendário tradicional ([proximas-funcionalidades.md](proximas-funcionalidades.md), seção 2).
 
 ### Botão de atendimento (WhatsApp)
 - **Confirmado** — Um botão fixo (ex.: "Falar com o padre"), visível em todas as páginas.
@@ -196,7 +207,7 @@ Legenda: **Confirmado** = decidido · **Sugerido** = proposto, aguardando valida
 - **Confirmado** — **Ensaios** (filosóficos/espirituais), cada um com imagem, data e tema. Os três atuais são exemplos, ilustrados com pinturas em domínio público.
 - **Confirmado** — O autor é escrito por extenso em cada artigo (texto livre), seja quem for.
 - **Sugerido** — Organização por tema (liturgia, doutrina, vida espiritual, família).
-- **Sugerido** — Sermões em áudio (formato podcast).
+- **Planejado** — Sermões em áudio, em formato de podcast ([proximas-funcionalidades.md](proximas-funcionalidades.md), seção 3).
 - **Sugerido** — Próprio da Missa do domingo em PDF (latim/português).
 
 ### Sobre
@@ -210,7 +221,7 @@ Legenda: **Confirmado** = decidido · **Sugerido** = proposto, aguardando valida
 
 ### Outras páginas sugeridas
 - **Sugerido** — "Primeira vez na Missa tradicional?": o que esperar, como acompanhar, vestimenta, comunhão, missal.
-- **Sugerido** — Intenções de Missa (formulário + oferta via Pix).
+- **Planejado** — Intenções de Missa: primeiro página e WhatsApp, depois formulário com oferta pelo Pix e fila no painel ([proximas-funcionalidades.md](proximas-funcionalidades.md), seção 1).
 - **Sugerido** — Doações / dízimo (Pix).
 - **Sugerido** — Sacramentos: batismo, casamento, catequese, crisma (documentos, prazos, contato).
 - **Sugerido** — Agenda de eventos (retiros, cursos, festas), com opção de adicionar ao calendário.
@@ -230,7 +241,7 @@ Legenda: **Confirmado** = decidido · **Sugerido** = proposto, aguardando valida
 ## Fases (proposta)
 
 - **Fase 1:** home com programação semanal e avisos, página de horários padrão, botão de WhatsApp, notícias, artigos, sobre/contato, página "primeira vez", doações.
-- **Fase 2:** calendário litúrgico, sermões em áudio, intenções de Missa, sacramentos, agenda.
+- **Fase 2:** intenções de Missa, calendário litúrgico e sermões em áudio, nesta ordem, planejados em [proximas-funcionalidades.md](proximas-funcionalidades.md); depois, sacramentos e agenda.
 
 ---
 

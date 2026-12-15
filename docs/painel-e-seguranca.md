@@ -156,7 +156,8 @@ Regras: uma conta por pessoa, nunca compartilhada, e acesso removido no mesmo di
 - [x] Dados de doação no código, com histórico de alterações no Git
 - [ ] Proteger a `main` (hoje não está protegida): sem force-push e sem apagar a branch
 - [ ] Dependabot, secret scanning e push protection no GitHub
-- [ ] Avaliar os 3 alertas altos do `npm audit` (seção 8)
+- [x] Avaliar os 3 alertas altos do `npm audit` (seção 8): ficam só no CLI do Sanity, fora do site publicado; rebaixar o `sanity` não se justifica (2026-11-16)
+- [x] `next` atualizado para 16.4.6, que corrige a falha moderada GHSA-mfr8-8qww-v76h (2026-11-16, decisão 29 do [projeto.md](projeto.md))
 - [ ] Segredos só nas variáveis da Vercel, nunca com prefixo `NEXT_PUBLIC_`
 - [ ] Proteger os endereços de prévia na Vercel
 
@@ -221,9 +222,22 @@ Cada fase só termina quando o critério dela estiver cumprido.
 ## 8. Pontos a confirmar
 
 - **2FA no Sanity:** a única fonte encontrada é uma conversa de 2020, que diz que o 2FA fica no provedor de login. Confirmar também o que existe para login por e-mail e senha.
-- **Alertas altos do `npm audit`:** `js-yaml` e `smol-toml` afetam `@vercel/frameworks`, e `undici` afeta `@module-federation/dts-plugin`. Parecem ferramentas de build, mas falta confirmar que não rodam no site publicado. A correção sugerida pelo npm é rebaixar o `sanity`, o que não parece bom.
+- **Alertas altos do `npm audit`: avaliados em 2026-11-16. Não rodam no site publicado e não justificam rebaixar o `sanity`.**
+  - **Onde estão:** as três cópias vulneráveis ficam dentro do `@sanity/cli`, o comando `sanity` do terminal. `js-yaml` 3.13.1 e `smol-toml` 1.5.2 vêm do `@vercel/frameworks`, que o CLI só usa no `sanity init` para detectar o framework, lendo arquivos do próprio projeto. `undici` 7.29.1 vem do `@module-federation/dts-plugin`, via `@sanity/workbench-cli`.
+  - **O site não é afetado:** a cópia do `undici` usada pelo site (`@sanity/client` → `get-it`) já está na 7.30.1, que é corrigida. No build de produção, nenhum dos 31 rastreamentos de arquivos do servidor (`.nft.json`) inclui esses pacotes ou o `@sanity/cli`, e a Vercel só roda `next build`. O CLI só é usado no computador do desenvolvedor (`sanity.cli.ts` e `scripts/semear.ts`).
+  - **Por que o npm sugere rebaixar:** nem a última versão do `@sanity/cli` (8.29.0) nem a do `@vercel/frameworks` (3.35.0) corrigem. Esta última fixa `js-yaml` 3.13.1 e `smol-toml` 1.5.2 nas próprias dependências. A sugestão do npm (`sanity` 5.14.1, `next-sanity` 11, `@sanity/vision` 5) volta uma versão principal e quebraria o Studio e o painel.
+  - **Moderados:** quase todos são herdados desses mesmos pacotes. Só duas falhas são diferentes, ambas em ferramentas: `minimatch` (no CLI e no lint) e `uuid` (no CLI).
+  - **Caminhos sem rebaixar:**
+    1. Atualizar o `sanity` para 6.23.0, como faria o `npm audit fix` sem `--force`. Corrige o `undici`, mas muda cerca de 180 pacotes e inclui o `@portabletext/sanity-bridge` 4 → 5, então exige testar o editor do painel.
+    2. `overrides` no `package.json` forçando `js-yaml` 3.15.2 e `smol-toml` 1.9.1, nas mesmas linhas de versão. Zera os dois alertas, mas depois é preciso lembrar de tirar.
+  - **Nova conferência em 2026-12-15:** 7 alertas altos e 1 crítico. Os novos são `cross-spawn` (crítico, só no Windows, usado pelo ESLint), `tar` e `ws` (no CLI do Sanity) e `dompurify` (no Studio). Nenhum aparece nos rastreamentos de arquivos do servidor. O `npm audit fix` sem `--force` deve corrigir quase todos e deixar só `js-yaml` e `smol-toml`. Fazer num passo separado, testando o editor do painel.
 - **Backup:** confirmar a permissão de token exigida pelo export e se ele inclui rascunhos. A documentação consultada não diz.
-- **Plano da Vercel:** confirmar se o plano em uso permite um site de instituição que recebe doações, e como proteger as prévias nele.
+- **Plano da Vercel (avaliado em 2026-11-17, nas páginas oficiais):**
+  - **Cotas do Hobby, o plano grátis:** 100 GB de transferência, 1 milhão de requisições, 1 milhão de execuções de função, 4 horas de CPU, 5 mil transformações de imagem por mês, funções de até 5 minutos e 1 desenvolvedor. A estrutura do site cabe com folga: as páginas são estáticas com ISR, as fotos do painel saem do CDN do Sanity, só 10 imagens passam pelo otimizador da Vercel, e não há tarefas agendadas na Vercel.
+  - **Ao estourar uma cota:** não há cobrança. A função para de funcionar até completar 30 dias, ou seja, o site pode sair do ar.
+  - **Plano previsto:** passar para o Pro (US$ 20/mês) antes do lançamento oficial.
+  - **Prévias:** o Hobby inclui a proteção por login da Vercel (Vercel Authentication). Proteção por senha só no Pro, por US$ 20 a mais por projeto.
+  - **Limite de envio:** a Vercel recusa corpo de requisição acima de 4,5 MB em qualquer plano. O painel aceita foto de até 6 MB e as Server Actions aceitam até 8 MB. As fotos chegam reduzidas pelo navegador (2400 px, JPEG), em geral bem abaixo de 4,5 MB, mas o limite do servidor deve baixar para 4 MB, para a mensagem de erro ser a nossa e não um erro 413 da Vercel.
 
 ## 9. Em caso de incidente
 
