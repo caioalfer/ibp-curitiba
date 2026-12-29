@@ -99,15 +99,21 @@ Ficam em [next.config.ts](next.config.ts). A CSP só deixa carregar o que o site
 
 Endereço: **https://ibp-curitiba.vercel.app**. O repositório está conectado à Vercel: cada `git push` na branch `main` publica o site automaticamente, e cada pull request ganha um endereço de prévia. O `vercel.json` fixa o framework como Next.js (sem ele a Vercel detectava errado e procurava a pasta `dist`).
 
-Variáveis de ambiente a cadastrar na Vercel (**Project → Settings → Environment Variables**) quando o Sanity estiver pronto:
+Variáveis de ambiente na Vercel (**Project → Settings → Environment Variables**), cadastradas em 2026-12-29 **só em Production**, para as prévias não receberem o token de escrita. As de segredo são do tipo *Sensitive*: nem a Vercel mostra o valor depois; para trocar, cadastre de novo por cima.
 
-| Variável | Valor |
-|---|---|
-| `NEXT_PUBLIC_SANITY_PROJECT_ID` | Project ID do Sanity |
-| `NEXT_PUBLIC_SANITY_DATASET` | `production` |
-| `SANITY_REVALIDATE_SECRET` | o mesmo segredo do webhook |
+| Variável | Valor | Tipo |
+|---|---|---|
+| `NEXT_PUBLIC_SANITY_PROJECT_ID` | `xuak6t0d` | comum |
+| `NEXT_PUBLIC_SANITY_DATASET` | `production` | comum |
+| `NEXTAUTH_URL` | `https://ibp-curitiba.vercel.app` | comum |
+| `GOOGLE_CLIENT_ID` | o mesmo do `.env.local` | comum |
+| `PAINEL_ACESSOS` | quem entra no painel (`email:admin,email:editor`) | comum |
+| `SANITY_REVALIDATE_SECRET` | o mesmo segredo do webhook (diferente do local) | sensível |
+| `NEXTAUTH_SECRET` | próprio da produção (diferente do local) | sensível |
+| `GOOGLE_CLIENT_SECRET` | a chave do cliente "Painel do site" | sensível |
+| `SANITY_WRITE_TOKEN` | o mesmo do `.env.local` | sensível |
 
-Depois de cadastrar, faça um novo deploy (ou um novo push) para as variáveis valerem.
+Depois de mudar uma variável, faça um novo deploy (ou um novo push) para ela valer.
 
 ## Ao trocar o domínio
 

@@ -115,7 +115,8 @@ Regras: uma conta por pessoa, nunca compartilhada, e acesso removido no mesmo di
 ## 5. Medidas de segurança
 
 ### Contas
-- [ ] 2FA no GitHub e na Vercel
+- [x] 2FA no GitHub (confirmado pelo desenvolvedor em 2026-12-29)
+- [ ] 2FA na Vercel: ao entrar pelo terminal (2026-12-29), a própria Vercel avisou que a conta não tem 2FA e recomendou ativar em vercel.com/account/settings/authentication
 - [ ] Login do Sanity do desenvolvedor por um único método (Google). A conta é ligada ao método: entrar por outro cria outra conta, sem acesso.
 - [ ] Usar Google com 2FA, de preferência chave de acesso (passkey)
 - [ ] Domínio próprio, quando houver: registro e DNS em conta com 2FA
@@ -144,13 +145,13 @@ Regras: uma conta por pessoa, nunca compartilhada, e acesso removido no mesmo di
 - [x] `/studio` marcado como `noindex`
 - [x] HTTPS forçado (`Strict-Transport-Security`, enviado pela Vercel)
 - [x] Cabeçalhos `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` e `Permissions-Policy`, com regras separadas para o site, o `/painel` e o `/studio` (2026-12-15, `next.config.ts`)
-- [ ] Ativar a CSP completa do `/studio`: hoje ela só avisa no console do navegador. Abrir o Studio com a conta do desenvolvedor, usar normalmente e, se não houver avisos "Content-Security-Policy-Report-Only", passar a regra para valer
+- [x] CSP completa do `/studio` (2026-12-15): ficou primeiro em modo só-relatório; o uso com a conta do desenvolvedor e os testes mostraram dois endereços do Sanity que faltavam (a fonte do Studio, em `*.sanity.io`, e `sanity-cdn.com`), e então passou a valer
 - [x] Restringir `images.remotePatterns` ao caminho do nosso projeto no `cdn.sanity.io`
 - [x] Aceitar nos links vindos do painel só `http`, `https` e links internos. A mesma conferência (`src/lib/link.ts`) roda ao gravar e ao exibir, porque a validação do Studio não cobre escrita direta pela API. Também recusa endereços que parecem internos mas saem do site (`//outro.com`, `/\outro.com`).
 - [x] `robots.ts` e `sitemap.ts`. O conteúdo de exemplo fica fora do sitemap, e o painel e o Studio ficam fora dos buscadores pelo `noindex`
 - [x] Frase nas páginas de doação: "estas são as únicas chaves Pix oficiais"
 
-**Sobre a CSP:** será sem nonce, porque o guia do Next diz que nonce exige renderização dinâmica, e o site perderia as páginas estáticas. O script de tema exige `'unsafe-inline'` em `script-src`. Compensamos restringindo o resto (`object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`, imagens só de `'self'` e `cdn.sanity.io`). Vídeos dentro dos artigos exigem `frame-src https://www.youtube-nocookie.com` no site; no painel, a miniatura do vídeo exige `img-src https://i.ytimg.com`. No site e no painel, a CSP está ativa, porque todas as páginas foram testadas no navegador sem bloqueios (2026-12-15). No `/studio`, a regra completa está em modo só-relatório; já valem ali as proteções básicas (`object-src`, `base-uri`, `form-action`, `frame-ancestors`).
+**Sobre a CSP:** será sem nonce, porque o guia do Next diz que nonce exige renderização dinâmica, e o site perderia as páginas estáticas. O script de tema exige `'unsafe-inline'` em `script-src`. Compensamos restringindo o resto (`object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`, imagens só de `'self'` e `cdn.sanity.io`). Vídeos dentro dos artigos exigem `frame-src https://www.youtube-nocookie.com` no site; no painel, a miniatura do vídeo exige `img-src https://i.ytimg.com`. No site e no painel, a CSP está ativa, porque todas as páginas foram testadas no navegador sem bloqueios (2026-12-15). No `/studio`, ela também está ativa e libera só os endereços do Sanity. Se uma atualização do `sanity` quebrar algo no Studio, procurar "Content Security Policy" no console e liberar o endereço em `next.config.ts`.
 
 ### Repositório e hospedagem
 - [x] `.env.local` fora do Git
@@ -166,7 +167,7 @@ Regras: uma conta por pessoa, nunca compartilhada, e acesso removido no mesmo di
 - [ ] **Backup semanal próprio** com `sanity datasets export`, por GitHub Action. O modelo está pronto em [backup-semanal.yml](backup-semanal.yml), com o passo a passo; falta criar o repositório privado e o token. O backup gerenciado do Sanity é pago e só existe em planos Enterprise.
 - [ ] Guardar os backups em **repositório privado separado**, nunca neste, que é público
 - [ ] **Testar a restauração** uma vez antes de confiar no backup
-- [ ] **Alerta por e-mail** a cada publicação ou exclusão no painel (webhook do Sanity + serviço de envio de e-mail, a escolher)
+- ~~**Alerta por e-mail** a cada publicação ou exclusão no painel~~ Dispensado em 2026-12-29 (decisão 33 do projeto). O painel já guarda quem alterou e quando.
 
 ## 6. Fases
 
@@ -175,9 +176,9 @@ Cada fase só termina quando o critério dela estiver cumprido.
 ### Fase 1: ligar o Sanity e o login
 1. ~~Revisar e publicar o que está sem commit.~~ Feito em 2026-11-02.
 2. ~~Caio entra no Sanity pelo terminal, com conta com 2FA.~~ Feito em 2026-11-05: projeto **IBP Curitiba** (`xuak6t0d`), dataset `production` público.
-3. Token de escrita (papel Editor), CORS e variáveis locais: feito em 2026-11-05. **Faltam:** variáveis na Vercel e o webhook de atualização.
+3. Token de escrita (papel Editor), CORS e variáveis locais: feito em 2026-11-05. ~~Variáveis na Vercel e o webhook de atualização.~~ Feito em 2026-12-29: nove variáveis só em Production (segredos como *Sensitive*) e o webhook "Atualizar o site" no Sanity.
 4. ~~Rodar a carga inicial (`scripts/semear.ts`).~~ Feito em 2026-11-05: 20 documentos (locais, horários padrão, padres, Sobre, capela, aviso da capela, configurações), sem exemplos nem dados bancários.
-5. ~~Caio cria o cliente OAuth no Google Cloud e define `PAINEL_ACESSOS`.~~ Feito em 2026-11-05; login testado por Caio no computador. **Recomendado:** gerar uma chave secreta nova, porque a atual passou pelo chat.
+5. ~~Caio cria o cliente OAuth no Google Cloud e define `PAINEL_ACESSOS`.~~ Feito em 2026-11-05; login testado por Caio no computador. Em 2026-12-29, chave secreta nova, usada no `.env.local` e na Vercel. A antiga, que passou pelo chat, continua ativa no Google por decisão do desenvolvedor (decisão 34 do projeto); o risco é baixo porque o Google só devolve o login aos endereços cadastrados.
 6. ~~Esqueleto do painel: login, proteção e tela inicial.~~ Feito em 2026-11-05.
 
 **Pronto quando:** Caio entrar em `/painel` com o Google, no computador e no site publicado.
@@ -192,7 +193,7 @@ Cada fase só termina quando o critério dela estiver cumprido.
 ### Fase 2: proteger
 6. Ativar 2FA e as proteções do GitHub e da Vercel.
 7. Aplicar cabeçalhos, CSP, validação de links, `robots` e `sitemap`.
-8. Ativar backup e alertas, e testar a restauração.
+8. Ativar o backup e testar a restauração. Os alertas por e-mail foram dispensados (decisão 33 do projeto).
 
 **Pronto quando:** os itens da seção 5 estiverem marcados. Só então convidar outras pessoas.
 

@@ -34,12 +34,14 @@ const SITE = {
 // Painel: a foto antes de enviar (blob:) e a miniatura dos vídeos.
 const PAINEL = { ...SITE, "img-src": `${SITE["img-src"]} blob: https://i.ytimg.com` };
 
-// Studio: por enquanto só avisa no console do navegador, porque falta conferir com uma sessão aberta.
+// Studio: também a API, a fonte, as imagens e os módulos do próprio Sanity.
+const CDN_SANITY = "https://sanity-cdn.com https://*.sanity-cdn.com"; // o curinga não inclui o endereço principal
 const STUDIO = {
   ...SITE,
-  "script-src": `${SITE["script-src"]} https://*.sanity-cdn.com`,
+  "script-src": `${SITE["script-src"]} ${CDN_SANITY}`,
   "img-src": "'self' data: blob: https:",
-  "connect-src": `${SITE["connect-src"]} https://*.sanity.io wss://*.sanity.io https://*.sanity-cdn.com`,
+  "font-src": "'self' https://*.sanity.io",
+  "connect-src": `${SITE["connect-src"]} https://*.sanity.io wss://*.sanity.io ${CDN_SANITY}`,
   "frame-src": "'self' https://*.sanity.io",
   "worker-src": "'self' blob:",
 };
@@ -76,10 +78,7 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/studio/:path*",
-        headers: [
-          { key: "Content-Security-Policy", value: csp(SEMPRE) },
-          { key: "Content-Security-Policy-Report-Only", value: csp(STUDIO) },
-        ],
+        headers: [{ key: "Content-Security-Policy", value: csp(STUDIO) }],
       },
     ];
   },
